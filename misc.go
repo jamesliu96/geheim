@@ -193,11 +193,11 @@ func (w *ProgressWriter) Print(last bool) {
 		}
 	}
 	middle = fmt.Sprintf(fmt.Sprintf("%%%ds", middleWidth-len(middle)), middle)
-	var newline string
+	end := '\r'
 	if last {
-		newline = "\n"
+		end = '\n'
 	}
-	fmt.Fprintf(os.Stderr, "\r%s%s%s%s", left, middle, right, newline)
+	fmt.Fprintf(os.Stderr, "\r%s%s%s%c", left, middle, right, end)
 }
 
 func readBE(r io.Reader, v any) error { return binary.Read(r, binary.BigEndian, v) }
