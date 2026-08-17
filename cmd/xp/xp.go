@@ -8,6 +8,7 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/jamesliu96/geheim/qz"
 	"github.com/jamesliu96/geheim/sv"
 	"github.com/jamesliu96/geheim/xp"
 	"golang.org/x/term"
@@ -90,19 +91,17 @@ func main() {
 	}
 	switch os.Args[1] {
 	case q:
-		dk, err := mlkem.GenerateKey768()
-		dkBytes := dk.Bytes()
+		private, public, err := qz.Q()
 		check(err)
-		ekBytes := dk.EncapsulationKey().Bytes()
 		if stdoutTerm {
-			fmt.Printf("%-5s%x\n%-5s%x\n", "priv", dkBytes, "pub", ekBytes)
+			fmt.Printf("%-5s%x\n%-5s%x\n", "priv", private, "pub", public)
 		} else {
-			os.Stdout.Write(dkBytes)
-			printf("%-5s%x\n%-5s%x\n", "priv", dkBytes, "pub", ekBytes)
+			os.Stdout.Write(private)
+			printf("%-5s%x\n%-5s%x\n", "priv", private, "pub", public)
 		}
 	case z:
 		var (
-			dkBytes []byte
+			private []byte
 			err     error
 		)
 		if stdinTerm {
@@ -110,21 +109,20 @@ func main() {
 				usage()
 				return
 			}
-			dkBytes, err = hex.DecodeString(os.Args[2])
+			private, err = hex.DecodeString(os.Args[2])
 			check(err)
 		} else {
-			dkBytes = make([]byte, mlkem.SeedSize)
-			_, err = io.ReadFull(os.Stdin, dkBytes)
+			private = make([]byte, mlkem.SeedSize)
+			_, err = io.ReadFull(os.Stdin, private)
 			check(err)
 		}
-		dk, err := mlkem.NewDecapsulationKey768(dkBytes)
+		public, err := qz.Z(private)
 		check(err)
-		ekBytes := dk.EncapsulationKey().Bytes()
 		if stdoutTerm {
-			fmt.Printf("%-5s%x\n%-5s%x\n", "priv", dkBytes, "pub", ekBytes)
+			fmt.Printf("%-5s%x\n%-5s%x\n", "priv", private, "pub", public)
 		} else {
-			os.Stdout.Write(ekBytes)
-			printf("%-5s%x\n%-5s%x\n", "priv", dkBytes, "pub", ekBytes)
+			os.Stdout.Write(public)
+			printf("%-5s%x\n%-5s%x\n", "priv", private, "pub", public)
 		}
 	case e:
 		var (
@@ -143,9 +141,8 @@ func main() {
 			_, err = io.ReadFull(os.Stdin, ekBytes)
 			check(err)
 		}
-		ek, err := mlkem.NewEncapsulationKey768(ekBytes)
+		sk, ct, err := qz.E(ekBytes)
 		check(err)
-		sk, ct := ek.Encapsulate()
 		if stdoutTerm {
 			fmt.Printf("%-3s%x\n%-3s%x\n", "sk", sk, "ct", ct)
 		} else {
@@ -190,9 +187,7 @@ func main() {
 				check(err)
 			}
 		}
-		dk, err := mlkem.NewDecapsulationKey768(dkBytes)
-		check(err)
-		sk, err := dk.Decapsulate(ct)
+		sk, err := qz.D(dkBytes, ct)
 		check(err)
 		if stdoutTerm {
 			fmt.Printf("%-3s%x\n%-3s%x\n", "sk", sk, "ct", ct)
