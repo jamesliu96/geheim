@@ -8,6 +8,7 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/jamesliu96/geheim/cy"
 	"github.com/jamesliu96/geheim/qz"
 	"github.com/jamesliu96/geheim/sv"
 	"github.com/jamesliu96/geheim/xp"
@@ -33,6 +34,9 @@ const (
 	q = "q"
 	z = "z"
 	e = "e"
+	j = "j"
+	c = "c"
+	y = "y"
 	d = "d"
 	p = "p"
 	x = "x"
@@ -52,6 +56,13 @@ usage: %s %s > private.key                               # mlkem pair
        %s %s <private_hex> < ciphertext.bin > shared.key # mlkem decapsulate
        %s %s <ciphertext_hex> < private.key > shared.key # mlkem decapsulate
        %s %s < private.key < ciphertext.bin > shared.key # mlkem decapsulate
+       %s %s > private.key                               # mldsa pair
+       %s %s <message> <private_hex> > signature.bin     # mldsa sign
+       %s %s <message> < private.key > signature.bin     # mldsa sign
+       %s %s < private.key < message.bin > signature.bin # mldsa sign
+       %s %s <message> <public_hex> <signature_hex>      # mldsa verify
+       %s %s <message> <public_hex> < signature.bin      # mldsa verify
+       %s %s <public_hex> < signature.bin < message.bin  # mldsa verify
        %s %s > private.key                               # ecdh pair
        %s %s <private_hex> [public_hex] > shared.key     # ecdh exchange
        %s %s [public_hex] < private.key > shared.key     # ecdh exchange
@@ -62,7 +73,7 @@ usage: %s %s > private.key                               # mlkem pair
        %s %s <message> <public_hex> <signature_hex>      # ecdsa verify
        %s %s <message> <public_hex> < signature.bin      # ecdsa verify
        %s %s <public_hex> < signature.bin < message.bin  # ecdsa verify
-`, app, gitTag, gitRev, app, q, app, z, app, z, app, e, app, e, app, d, app, d, app, d, app, d, app, p, app, x, app, x, app, g, app, s, app, s, app, s, app, v, app, v, app, v)
+`, app, gitTag, gitRev, app, q, app, z, app, z, app, e, app, e, app, d, app, d, app, d, app, d, app, j, app, c, app, c, app, c, app, y, app, y, app, y, app, p, app, x, app, x, app, g, app, s, app, s, app, s, app, v, app, v, app, v)
 }
 
 func isTerminal(file *os.File) bool {
@@ -195,6 +206,83 @@ func main() {
 			os.Stdout.Write(sk)
 			printf("%-3s%x\n%-3s%x\n", "sk", sk, "ct", ct)
 		}
+	case j:
+		private, public, err := cy.J()
+		check(err)
+		if stdoutTerm {
+			fmt.Printf("%-5s%x\n%-5s%x\n", "priv", private, "pub", public)
+		} else {
+			os.Stdout.Write(private)
+			printf("%-5s%x\n%-5s%x\n", "priv", private, "pub", public)
+		}
+	case c:
+		var (
+			message, private []byte
+			err              error
+		)
+		if stdinTerm {
+			if argc < 4 {
+				usage()
+				return
+			}
+			message = []byte(os.Args[2])
+			private, err = hex.DecodeString(os.Args[3])
+			check(err)
+		} else {
+			private = make([]byte, cy.PrivateSize)
+			_, err = io.ReadFull(os.Stdin, private)
+			check(err)
+			if argc > 2 {
+				message = []byte(os.Args[2])
+			} else {
+				message, err = io.ReadAll(os.Stdin)
+				check(err)
+			}
+		}
+		signature, err := cy.C(message, private)
+		check(err)
+		if stdoutTerm {
+			fmt.Printf("%x\n", signature)
+		} else {
+			os.Stdout.Write(signature)
+			printf("%x\n", signature)
+		}
+	case y:
+		var (
+			message, public, signature []byte
+			err                        error
+		)
+		if stdinTerm {
+			if argc < 5 {
+				usage()
+				return
+			}
+			message = []byte(os.Args[2])
+			public, err = hex.DecodeString(os.Args[3])
+			check(err)
+			signature, err = hex.DecodeString(os.Args[4])
+			check(err)
+		} else {
+			if argc < 3 {
+				usage()
+				return
+			}
+			signature = make([]byte, cy.SignatureSize)
+			_, err = io.ReadFull(os.Stdin, signature)
+			check(err)
+			if argc > 3 {
+				message = []byte(os.Args[2])
+				public, err = hex.DecodeString(os.Args[3])
+				check(err)
+			} else {
+				message, err = io.ReadAll(os.Stdin)
+				check(err)
+				public, err = hex.DecodeString(os.Args[2])
+				check(err)
+			}
+		}
+		err = cy.Y(message, public, signature)
+		check(err)
 	case p:
 		private, public, err := xp.P()
 		check(err)
