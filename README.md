@@ -48,6 +48,13 @@ usage: xp q > private.key                               # mlkem pair
        xp d <private_hex> < ciphertext.bin > shared.key # mlkem decapsulate
        xp d <ciphertext_hex> < private.key > shared.key # mlkem decapsulate
        xp d < private.key < ciphertext.bin > shared.key # mlkem decapsulate
+       xp j > private.key                               # mldsa pair
+       xp c <message> <private_hex> > signature.bin     # mldsa sign
+       xp c <message> < private.key > signature.bin     # mldsa sign
+       xp c < private.key < message.bin > signature.bin # mldsa sign
+       xp y <message> <public_hex> <signature_hex>      # mldsa verify
+       xp y <message> <public_hex> < signature.bin      # mldsa verify
+       xp y <public_hex> < signature.bin < message.bin  # mldsa verify
        xp p > private.key                               # ecdh pair
        xp x <private_hex> [public_hex] > shared.key     # ecdh exchange
        xp x [public_hex] < private.key > shared.key     # ecdh exchange
